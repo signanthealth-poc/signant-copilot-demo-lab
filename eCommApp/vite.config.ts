@@ -3,8 +3,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  base: mode === 'production' ? '/signant-copilot-demo-lab/' : '/',
   server: {
     port: 3000,
     open: true
@@ -32,4 +33,4 @@ export default defineConfig({
     }
   }
   // publicDir is not set, so defaults to 'public'
-})
+}))
