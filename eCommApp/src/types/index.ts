@@ -30,3 +30,12 @@ export interface Product {
     reviews: Review[];
     inStock: boolean;
 }
+
+export interface Feedback {
+    id: string;
+    name: string;
+    email: string;
+    rating: number;
+    comment: string;
+    date: string;
+}
