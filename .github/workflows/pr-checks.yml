@@ -1,0 +1,136 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+    branches: [ main, development ]
+    types: [opened, synchronize, reopened]
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  pr-checks:
+    name: PR Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: 'eCommApp/package-lock.json'
+
+      - name: Install dependencies
+        run: |
+          cd eCommApp
+          npm ci
+
+      - name: Run linting
+        run: |
+          cd eCommApp
+          npm run lint
+
+      - name: Run tests with coverage
+        run: |
+          cd eCommApp
+          npm run test:coverage
+
+      - name: Build application
+        run: |
+          cd eCommApp
+          npm run build
+
+      - name: Comment PR with build status
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const { context } = require('@actions/github');
+            const buildStatus = '${{ job.status }}';
+            const runId = '${{ github.run_id }}';
+            const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
+            
+            const comment = buildStatus === 'success' 
+              ? `✅ **Build Successful**: All checks passed! [View Details](${runUrl})`
+              : `❌ **Build Failed**: Some checks failed. [View Details](${runUrl})`;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  size-check:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: 'eCommApp/package-lock.json'
+
+      - name: Install dependencies
+        run: |
+          cd eCommApp
+          npm ci
+
+      - name: Build application
+        run: |
+          cd eCommApp
+          npm run build
+
+      - name: Check bundle size
+        run: |
+          cd eCommApp
+          echo "## Bundle Size Analysis" >> $GITHUB_STEP_SUMMARY
+          echo "| File | Size |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|------|" >> $GITHUB_STEP_SUMMARY
+          find dist -name "*.js" -o -name "*.css" | while read file; do
+            size=$(du -h "$file" | cut -f1)
+            echo "| $file | $size |" >> $GITHUB_STEP_SUMMARY
+          done
+
+  accessibility-check:
+    name: Accessibility Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: 'eCommApp/package-lock.json'
+
+      - name: Install dependencies
+        run: |
+          cd eCommApp
+          npm ci
+
+      - name: Build application
+        run: |
+          cd eCommApp
+          npm run build
+
+      - name: Serve built app and run accessibility tests
+        run: |
+          cd eCommApp
+          npx serve -s dist -l 3000 &
+          sleep 5
+          npx @axe-core/cli http://localhost:3000 --exit
