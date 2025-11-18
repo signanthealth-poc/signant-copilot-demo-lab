@@ -30,3 +30,17 @@ export interface Product {
     reviews: Review[];
     inStock: boolean;
 }
+
+// Billing interface
+export interface BillingInfo {
+    fullName: string;
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+    paymentMethod: string;
+    cardNumber: string;
+    expirationDate: string;
+    cvv: string;
+}
